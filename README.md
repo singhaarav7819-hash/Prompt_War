@@ -41,12 +41,14 @@ Student-Success-AI/
 ├── styles.css       # Responsive styling and risk color themes
 ├── script.js        # Charts, UI state, validation, and API/local fallback logic
 ├── server.py        # Secure Python backend server & Gemini API integration
+├── Dockerfile       # Container configuration for Google Cloud Run
+├── .dockerignore    # Excludes .env and git metadata from container builds
 ├── .env.example     # Environment variable template (safe to commit)
 ├── .gitignore       # Excludes .env, Python cache, and macOS metadata
 └── README.md        # Project documentation and setup guide
 ```
 
-> **Note:** Your personal `.env` file stays only on your computer and is excluded by `.gitignore` so your API key is never pushed to GitHub.
+> **Note:** Your personal `.env` file stays only on your computer and is excluded by both `.gitignore` and `.dockerignore` so your API key is never pushed to GitHub or baked into a container image.
 
 ---
 
@@ -58,8 +60,8 @@ Student-Success-AI/
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/<your-username>/Student-Success-AI.git
-cd Student-Success-AI
+git clone https://github.com/singhaarav7819-hash/Prompt_War.git
+cd Prompt_War
 ```
 
 ### 2. Configure Your Environment Variables (`.env`)
@@ -80,7 +82,7 @@ python3 server.py
 ```
 You should see:
 ```text
-Student Success AI running at http://127.0.0.1:8080/
+Student Success AI running at http://0.0.0.0:8080/
 Gemini API Key status: Configured
 ```
 
@@ -98,8 +100,25 @@ Expected response when configured:
 
 ---
 
+## Deploying to Google Cloud Run
+
+This project is ready for **Google Cloud Run** using the included `Dockerfile`:
+- `server.py` listens on `0.0.0.0` and automatically uses the `PORT` environment variable provided by Cloud Run (`8080` by default).
+- `.dockerignore` ensures `.env` is never packaged into the container image.
+- Pass `GEMINI_API_KEY` securely as a Cloud Run environment variable at deploy time (or configure it in the Cloud Run Console under **Variables & Secrets**):
+
+```bash
+gcloud run deploy student-success-ai \
+  --source . \
+  --region us-central1 \
+  --allow-unauthenticated \
+  --set-env-vars GEMINI_API_KEY="YOUR_GEMINI_API_KEY"
+```
+
+---
+
 ## Security Practices
 
-- **`.env` is gitignored**: Secret keys are never committed to version control.
+- **`.env` is gitignored & dockerignored**: Secret keys are never committed to GitHub or included in container images.
 - **Backend-only API calls**: All requests to the Gemini API happen inside `server.py`; the frontend (`script.js`) never sees or stores your API key.
-- **Static file allowlist**: `server.py` only serves `index.html`, `styles.css`, and `script.js`, returning `404` for `.env`, `.gitignore`, and `server.py`.
+- **Static file allowlist**: `server.py` only serves `index.html`, `styles.css`, and `script.js`, returning `404` for `.env`, `.gitignore`, `Dockerfile`, and `server.py`.

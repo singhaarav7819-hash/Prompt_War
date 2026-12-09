@@ -9,6 +9,8 @@ Runs a local web server using Python's built-in libraries (no pip install needed
 
 import json
 import os
+import signal
+import socket
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -347,7 +349,7 @@ class StudentSuccessHandler(BaseHTTPRequestHandler):
 
     def log_message(self, format, *args):
         # Clean console log without ever printing request headers or secrets
-        print(f"[Server] {self.address_string()} - {format % args}")
+        print(f"[Server] {self.address_string()} - {format % args}", flush=True)
 
     def send_json(self, status_code, payload):
         body = json.dumps(payload).encode("utf-8")
@@ -358,17 +360,23 @@ class StudentSuccessHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def do_GET(self):
+    def _serve_get_or_head(self, send_body=True):
         parsed_path = urlparse(self.path).path
 
         if parsed_path == "/api/health":
-            self.send_json(
-                200,
-                {
-                    "status": "ok",
-                    "geminiConfigured": bool(get_gemini_api_key()),
-                },
-            )
+            payload = {
+                "status": "ok",
+                "geminiConfigured": bool(get_gemini_api_key()),
+            }
+            if send_body:
+                self.send_json(200, payload)
+            else:
+                body = json.dumps(payload).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
             return
 
         if parsed_path in PUBLIC_FILES:
@@ -383,11 +391,18 @@ class StudentSuccessHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(content)))
             self.end_headers()
-            self.wfile.write(content)
+            if send_body:
+                self.wfile.write(content)
             return
 
         # Block .env, server.py, .gitignore, and any unknown paths
         self.send_error(404, "Not Found")
+
+    def do_GET(self):
+        self._serve_get_or_head(send_body=True)
+
+    def do_HEAD(self):
+        self._serve_get_or_head(send_body=False)
 
     def do_POST(self):
         parsed_path = urlparse(self.path).path
@@ -455,9 +470,18 @@ class StudentSuccessHandler(BaseHTTPRequestHandler):
                     "source": "gemini",
                 },
             )
-        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError, KeyError, json.JSONDecodeError) as exc:
+        except (
+            urllib.error.URLError,
+            urllib.error.HTTPError,
+            socket.timeout,
+            TimeoutError,
+            OSError,
+            ValueError,
+            KeyError,
+            json.JSONDecodeError,
+        ) as exc:
             # Never expose raw API keys or sensitive internals; fall back cleanly
-            print(f"[Server] Gemini unavailable ({type(exc).__name__}), using local fallback.")
+            print(f"[Server] Gemini unavailable ({type(exc).__name__}), using local fallback.", flush=True)
             self.send_json(
                 200,
                 {
@@ -468,18 +492,30 @@ class StudentSuccessHandler(BaseHTTPRequestHandler):
             )
 
 
+class CloudRunHTTPServer(ThreadingHTTPServer):
+    """Threaded HTTP server configured with socket reuse for Cloud Run containers."""
+
+    allow_reuse_address = True
+
+
 def main():
     load_env_file(os.path.join(BASE_DIR, ".env"))
     port = int(os.environ.get("PORT", "8080"))
-    host = "127.0.0.1"
-    server = ThreadingHTTPServer((host, port), StudentSuccessHandler)
+    host = os.environ.get("HOST", "0.0.0.0")
+    server = CloudRunHTTPServer((host, port), StudentSuccessHandler)
+
+    def handle_sigterm(signum, frame):
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, handle_sigterm)
+
     key_status = "Configured" if get_gemini_api_key() else "Not configured (Local fallback active)"
-    print(f"Student Success AI running at http://{host}:{port}/")
-    print(f"Gemini API Key status: {key_status}")
+    print(f"Student Success AI running at http://{host}:{port}/", flush=True)
+    print(f"Gemini API Key status: {key_status}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nShutting down server...")
+        print("\nShutting down server...", flush=True)
         server.server_close()
 
 

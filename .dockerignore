@@ -1,0 +1,10 @@
+# Never include local secrets or git metadata in Docker/Cloud Build images
+.env
+.env.*
+!.env.example
+.git/
+.gitignore
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
