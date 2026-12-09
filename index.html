@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Success AI – Performance &amp; Risk Predictor</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation / Header -->
+  <header class="app-header">
+    <div class="container header-content">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+            <path d="M6 12v5c3 3 9 3 12 0v-5" />
+          </svg>
+        </div>
+        <div>
+          <h1>Student Success AI</h1>
+          <p class="subtitle">Performance &amp; Risk Predictor</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="badge-pill" id="aiStatusPill">Checking AI Mode...</span>
+        <button type="button" id="resetDataBtn" class="btn btn-secondary btn-sm">
+          Reset Sample Data
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <!-- Top KPI Summary Cards -->
+    <section class="kpi-grid" aria-label="Dashboard Summary Metrics">
+      <article class="kpi-card">
+        <span class="kpi-label">Students Tracked</span>
+        <strong class="kpi-value" id="kpiTotalStudents">0</strong>
+        <span class="kpi-hint">Sample + predicted records</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Average Success Score</span>
+        <strong class="kpi-value" id="kpiAvgScore">0%</strong>
+        <span class="kpi-hint">Weighted class average</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Low Risk Students</span>
+        <strong class="kpi-value text-success" id="kpiLowRiskRate">0%</strong>
+        <span class="kpi-hint">On track for success</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Needs Attention</span>
+        <strong class="kpi-value text-danger" id="kpiAtRiskCount">0</strong>
+        <span class="kpi-hint">Medium &amp; High risk alerts</span>
+      </article>
+    </section>
+
+    <!-- Main Workspace: Input Form + Prediction Results -->
+    <section class="workspace-grid">
+      <!-- Left Column: Input Form -->
+      <article class="card form-card">
+        <div class="card-header">
+          <div>
+            <h2>Analyze a Student</h2>
+            <p class="card-subtitle">Enter academic metrics or try a quick sample preset.</p>
+          </div>
+        </div>
+
+        <!-- Quick Preset Buttons for Beginners to Test Easily -->
+        <div class="preset-bar" aria-label="Sample Input Presets">
+          <span class="preset-label">Quick fill:</span>
+          <button type="button" class="preset-btn" data-preset="low">Low Risk</button>
+          <button type="button" class="preset-btn" data-preset="medium">Medium Risk</button>
+          <button type="button" class="preset-btn" data-preset="high">High Risk</button>
+        </div>
+
+        <form id="predictorForm" novalidate>
+          <!-- 1. Student Name -->
+          <div class="form-group">
+            <label for="studentName">Student Name</label>
+            <input
+              type="text"
+              id="studentName"
+              name="studentName"
+              placeholder="e.g., Priya Nair"
+              maxlength="60"
+              required
+            />
+            <span class="error-text" id="nameError" role="alert"></span>
+          </div>
+
+          <!-- 2. Attendance Percentage -->
+          <div class="form-group">
+            <div class="label-row">
+              <label for="attendance">Attendance Percentage</label>
+              <span class="value-chip" id="attendanceChip">85%</span>
+            </div>
+            <div class="input-slider-pair">
+              <input
+                type="range"
+                id="attendanceRange"
+                min="0"
+                max="100"
+                value="85"
+                aria-label="Attendance percentage slider"
+              />
+              <input
+                type="number"
+                id="attendance"
+                name="attendance"
+                min="0"
+                max="100"
+                value="85"
+                required
+              />
+            </div>
+            <span class="error-text" id="attendanceError" role="alert"></span>
+          </div>
+
+          <!-- 3. Test Marks -->
+          <div class="form-group">
+            <div class="label-row">
+              <label for="testMarks">Test Marks (out of 100)</label>
+              <span class="value-chip" id="testMarksChip">78%</span>
+            </div>
+            <div class="input-slider-pair">
+              <input
+                type="range"
+                id="testMarksRange"
+                min="0"
+                max="100"
+                value="78"
+                aria-label="Test marks slider"
+              />
+              <input
+                type="number"
+                id="testMarks"
+                name="testMarks"
+                min="0"
+                max="100"
+                value="78"
+                required
+              />
+            </div>
+            <span class="error-text" id="testMarksError" role="alert"></span>
+          </div>
+
+          <!-- 4. Assignment Completion Percentage -->
+          <div class="form-group">
+            <div class="label-row">
+              <label for="assignments">Assignment Completion</label>
+              <span class="value-chip" id="assignmentsChip">82%</span>
+            </div>
+            <div class="input-slider-pair">
+              <input
+                type="range"
+                id="assignmentsRange"
+                min="0"
+                max="100"
+                value="82"
+                aria-label="Assignment completion slider"
+              />
+              <input
+                type="number"
+                id="assignments"
+                name="assignments"
+                min="0"
+                max="100"
+                value="82"
+                required
+              />
+            </div>
+            <span class="error-text" id="assignmentsError" role="alert"></span>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="predictBtn" class="btn btn-primary btn-full">
+              Predict Performance
+            </button>
+          </div>
+          <p class="formula-note">
+            <strong>Model Formula:</strong> Score = 30% Attendance + 40% Test Marks + 30% Assignments
+          </p>
+        </form>
+      </article>
+
+      <!-- Right Column: Prediction Output & Suggestions -->
+      <article class="card result-card" aria-live="polite">
+        <div class="result-top">
+          <div>
+            <div class="eyebrow-row">
+              <span class="eyebrow">Active Prediction Report</span>
+              <span class="source-pill" id="analysisSourcePill">Local Logic</span>
+            </div>
+            <h2 id="resultStudentName">Student Name</h2>
+            <p class="result-summary" id="resultSummary">
+              Click "Predict Performance" to evaluate academic standing.
+            </p>
+          </div>
+          <div id="riskBadge" class="risk-badge risk-low">Low Risk</div>
+        </div>
+
+        <div class="result-body">
+          <!-- Score Gauge Chart -->
+          <div class="gauge-wrapper">
+            <canvas id="scoreGaugeCanvas" width="200" height="200" aria-label="Predicted success score gauge"></canvas>
+            <div class="gauge-center">
+              <span class="gauge-number" id="resultScoreValue">82</span>
+              <span class="gauge-unit">/ 100</span>
+            </div>
+          </div>
+
+          <!-- Metric Breakdown -->
+          <div class="breakdown-list">
+            <div class="breakdown-item">
+              <div class="breakdown-head">
+                <span>Attendance</span>
+                <strong id="breakdownAttendance">85%</strong>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="barAttendance" style="width: 85%"></div>
+              </div>
+            </div>
+            <div class="breakdown-item">
+              <div class="breakdown-head">
+                <span>Test Marks</span>
+                <strong id="breakdownTestMarks">78%</strong>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="barTestMarks" style="width: 78%"></div>
+              </div>
+            </div>
+            <div class="breakdown-item">
+              <div class="breakdown-head">
+                <span>Assignments</span>
+                <strong id="breakdownAssignments">82%</strong>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="barAssignments" style="width: 82%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Risk Classification Explanation -->
+        <div class="insight-box">
+          <h3>Why This Risk Classification?</h3>
+          <p id="riskExplanationText" class="insight-text"></p>
+        </div>
+
+        <!-- 3 Improvement Suggestions -->
+        <div class="suggestions-box">
+          <h3>3 Personalized Improvement Suggestions</h3>
+          <ol id="suggestionsList" class="suggestions-list">
+            <!-- Populated dynamically by JavaScript -->
+          </ol>
+        </div>
+
+        <!-- Personalized Study Improvement Plan -->
+        <div class="study-plan-box">
+          <h3>Personalized Study Improvement Plan</h3>
+          <div id="studyPlanList" class="study-plan-grid">
+            <!-- Populated dynamically by JavaScript -->
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Dashboard Charts Section -->
+    <section class="charts-grid" aria-label="Performance Analytics Charts">
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h3>Student vs. Target Benchmark (80%)</h3>
+            <p class="card-subtitle">Compares the selected student's metrics against target goals.</p>
+          </div>
+        </div>
+        <div class="canvas-container">
+          <canvas id="comparisonChartCanvas" aria-label="Bar chart comparing student metrics to 80 percent target"></canvas>
+        </div>
+      </article>
+
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h3>Cohort Risk Distribution</h3>
+            <p class="card-subtitle">Share of Low, Medium, and High risk students in records.</p>
+          </div>
+        </div>
+        <div class="canvas-container donut-layout">
+          <canvas id="riskDistributionCanvas" aria-label="Donut chart of cohort risk distribution"></canvas>
+          <ul class="chart-legend" id="riskLegend"></ul>
+        </div>
+      </article>
+
+      <article class="card chart-card chart-card-wide">
+        <div class="card-header">
+          <div>
+            <h3>Cohort Success Scores</h3>
+            <p class="card-subtitle">Overall performance score across all tracked students (click a bar or table row to inspect).</p>
+          </div>
+        </div>
+        <div class="canvas-container canvas-wide">
+          <canvas id="cohortScoresCanvas" aria-label="Bar chart of cohort student success scores"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <!-- Sample & Saved Student Records Table -->
+    <section class="card table-card">
+      <div class="table-header">
+        <div>
+          <h3>Student Records</h3>
+          <p class="card-subtitle">Click any student to load their profile into the predictor and charts.</p>
+        </div>
+        <div class="table-controls">
+          <label for="riskFilter" class="sr-only">Filter by risk level</label>
+          <select id="riskFilter" class="select-input">
+            <option value="all">All Risk Levels</option>
+            <option value="Low">Low Risk Only</option>
+            <option value="Medium">Medium Risk Only</option>
+            <option value="High">High Risk Only</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="student-table">
+          <thead>
+            <tr>
+              <th>Student Name</th>
+              <th>Attendance</th>
+              <th>Test Marks</th>
+              <th>Assignments</th>
+              <th>Score</th>
+              <th>Risk Level</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="studentTableBody">
+            <!-- Populated dynamically by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>Student Success AI &bull; Built with HTML, CSS &amp; Vanilla JavaScript (Offline-ready)</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

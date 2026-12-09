@@ -1,0 +1,10 @@
+# Environment variables (contains your secret Gemini API key)
+.env
+
+# Python cache files
+__pycache__/
+*.pyc
+*.pyo
+
+# macOS folder metadata
+.DS_Store
