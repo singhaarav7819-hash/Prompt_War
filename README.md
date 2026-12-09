@@ -45,7 +45,7 @@ Student-Success-AI/
 ├── .dockerignore    # Excludes .env and git metadata from container builds
 ├── .env.example     # Environment variable template (safe to commit)
 ├── .gitignore       # Excludes .env, Python cache, and macOS metadata
-└── README.md        # Project documentation and setup guide
+├── tests/\n│   └── test_server.py  # Automated backend tests\n├── .github/\n│   └── workflows/tests.yml # Run tests on GitHub Actions\n└── README.md        # Project documentation and setup guide
 ```
 
 > **Note:** Your personal `.env` file stays only on your computer and is excluded by both `.gitignore` and `.dockerignore` so your API key is never pushed to GitHub or baked into a container image.
@@ -100,7 +100,7 @@ Expected response when configured:
 
 ---
 
-## Deploying to Google Cloud Run
+## Automated Tests\n\nRun the standard-library test suite from the repository root:\n\n```bash\npython3 -m unittest discover -s tests -v\n```\n\nThe tests cover weighted scoring, all three risk levels, suggestions and study-plan output, health GET/HEAD, private-file protection, invalid requests, and local fallback when Gemini is unavailable. GitHub Actions runs this suite on pushes to the improvement branch and main, and on pull requests to main.\n\n---\n\n## Deploying to Google Cloud Run
 
 This project is ready for **Google Cloud Run** using the included `Dockerfile`:
 - `server.py` listens on `0.0.0.0` and automatically uses the `PORT` environment variable provided by Cloud Run (`8080` by default).
@@ -110,7 +110,7 @@ This project is ready for **Google Cloud Run** using the included `Dockerfile`:
 ```bash
 gcloud run deploy student-success-ai \
   --source . \
-  --region us-central1 \
+  --region asia-south1 \
   --allow-unauthenticated \
   --set-env-vars GEMINI_API_KEY="YOUR_GEMINI_API_KEY"
 ```
